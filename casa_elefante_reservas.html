@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa Elefante · Reservas</title>
+<style>
+:root{--ink:#24302d;--muted:#687570;--line:#dce4df;--bg:#f4f7f4;--green:#285b49;--mint:#e6f2eb;--gold:#fff2d6;--red:#fbe7e5;--blue:#e7effb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:var(--muted)}
+main{max-width:1400px;margin:auto;padding:20px}
+.toolbar,.stats,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+button,.btn{border:0;border-radius:9px;padding:9px 13px;background:var(--green);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#edf2ee;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:#9c3832}button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cfd9d3;border-radius:8px;background:white;color:var(--ink);font:inherit}
+label{display:block;font-weight:650;font-size:12px;color:#4b5a54;margin-bottom:5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:3px}
+.calendar-wrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:850px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px;text-align:center;min-width:48px;height:52px}
+th{background:#f7faf7;position:sticky;top:0;z-index:2;font-size:12px}
+th:first-child,td:first-child{position:sticky;left:0;z-index:3;background:#fff;min-width:110px;text-align:left}
+th:first-child{z-index:4;background:#f7faf7}
+.roomname{font-weight:750}.roomtype{font-size:11px;color:var(--muted)}
+.book{display:block;border-radius:7px;padding:5px 4px;font-size:11px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+.book.confirmada{background:var(--mint);color:#20543e}.book.pendiente{background:var(--gold);color:#795514}.book.cancelada{background:var(--red);color:#8d3932}
+.free{color:#b2beb7;font-size:11px}.today{outline:2px solid #91b6a0;outline-offset:-2px}
+.legend{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:10px 2px 18px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:14px}
+.panel h2{font-size:16px;margin:0 0 12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}.total{background:#f0f6f1;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;font-weight:750;font-size:17px}
+.listitem{padding:10px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}
+.muted{color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.notice{padding:10px 12px;background:#fff8e7;border:1px solid #f0dfb6;border-radius:10px;color:#69501c;margin:12px 0}
+.hidden{display:none!important}
+@media(max-width:760px){main{padding:12px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div><h1>Casa Elefante · Control de reservaciones</h1><p>Calendario de habitaciones · MXN</p></div><div class="actions"><button id="newBtn">+ Nueva reservación</button><button class="secondary" id="exportBtn">Exportar respaldo</button><label class="btn secondary" style="margin:0">Importar respaldo<input id="importFile" type="file" accept="application/json" hidden></label></div></header>
+<main>
+<div class="notice"><b>Importante:</b> esta versión guarda los datos en este navegador y dispositivo. No sincroniza por sí sola con Booking.com ni Airbnb; para eso se requiere una conexión Channel Manager/API. Exporta respaldos periódicamente.</div>
+<section class="stats">
+<div class="stat"><small>Habitaciones</small><strong>5</strong></div>
+<div class="stat"><small>Tarifa sencilla</small><strong>$760</strong></div>
+<div class="stat"><small>Tarifa doble</small><strong>$870</strong></div>
+<div class="stat"><small>Reservas registradas</small><strong id="bookingCount">0</strong></div>
+</section>
+<div class="toolbar">
+<button class="secondary" id="prev">‹</button><strong id="monthLabel"></strong><button class="secondary" id="next">›</button><button class="secondary" id="today">Hoy</button>
+<span style="flex:1"></span><label style="margin:0;min-width:180px">Mostrar calendario <select id="daysMode"><option value="14">14 días</option><option value="30" selected>30 días</option></select></label>
+</div>
+<div class="calendar-wrap"><table id="calendar"></table></div>
+<div class="legend"><span><i class="dot" style="background:#a8d4b8"></i>Confirmada</span><span><i class="dot" style="background:#f2d38e"></i>Pendiente</span><span><i class="dot" style="background:#e8aaa5"></i>Cancelada</span><span>Selecciona una reserva para ver o editar sus datos.</span></div>
+<div class="grid">
+<section class="panel" id="formPanel">
+<h2 id="formTitle">Nueva reservación</h2>
+<form id="bookingForm">
+<input type="hidden" id="bookingId">
+<div class="formgrid">
+<div><label>Nombre del huésped *</label><input id="guest" required></div>
+<div><label>Teléfono</label><input id="phone" type="tel"></div>
+<div><label>Correo electrónico</label><input id="email" type="email"></div>
+<div><label>Procedencia (ciudad/país)</label><input id="origin"></div>
+<div><label>Habitación *</label><select id="room" required><option value="HAB1">HAB1 · Doble · $870</option><option value="HAB2">HAB2 · Sencilla · $760</option><option value="HAB3">HAB3 · Sencilla · $760</option><option value="HAB5">HAB5 · Doble · $870</option><option value="HAB6">HAB6 · Doble · $870</option></select></div>
+<div><label>Estado</label><select id="status"><option value="confirmada">Confirmada</option><option value="pendiente">Pendiente</option><option value="cancelada">Cancelada</option></select></div>
+<div><label>Entrada</label><input id="checkin" type="date" required></div>
+<div><label>Salida (noches hasta esta fecha)</label><input id="checkout" type="date" required></div>
+<div><label>Número total de huéspedes</label><input id="guests" type="number" min="1" value="2" required></div>
+<div><label>Huéspedes adicionales (doble, máximo 2)</label><input id="extra" type="number" min="0" max="2" value="0"></div>
+<div><label>Estacionamientos por noche</label><input id="parking" type="number" min="0" value="0"></div>
+<div><label>Canal de reservación</label><select id="channel"><option>Directa / WhatsApp</option><option>Teléfono</option><option>Booking.com</option><option>Airbnb</option><option>Otro</option></select></div>
+<div><label>Anticipo pagado (MXN)</label><input id="deposit" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Referencia / notas</label><input id="notes"></div>
+<div class="full total"><span>Total estimado</span><span id="total">$0.00 MXN</span></div>
+<div class="full muted" id="calcDetails">Indica fechas para calcular noches y cargos.</div>
+<div class="full actions"><button type="submit">Guardar reservación</button><button type="button" class="secondary" id="clearBtn">Limpiar</button><button type="button" class="danger hidden" id="deleteBtn">Eliminar</button></div>
+</div></form>
+</section>
+<section class="panel"><h2>Próximas reservaciones</h2><div id="upcoming" class="muted">No hay reservaciones registradas.</div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><h2>Reglas de tarifas</h2><div class="listitem">Habitación sencilla: <b>$760 / noche</b></div><div class="listitem">Habitación doble: <b>$870 / noche</b></div><div class="listitem">Huésped adicional: <b>$200 / persona / noche</b> (solo dobles; máximo 2)</div><div class="listitem">Estacionamiento: <b>$100 / espacio / noche</b></div><p class="muted">Las reservas canceladas no bloquean disponibilidad. La fecha de salida no ocupa esa noche.</p></section>
+</div>
+</main>
+<script>
+const rooms=[{id:'HAB1',type:'Doble',rate:870},{id:'HAB2',type:'Sencilla',rate:760},{id:'HAB3',type:'Sencilla',rate:760},{id:'HAB5',type:'Doble',rate:870},{id:'HAB6',type:'Doble',rate:870}];
+let bookings=JSON.parse(localStorage.getItem('ce_bookings')||'[]');
+let cursor=new Date();cursor.setDate(1);
+const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n);
+const iso=d=>{let x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const parse=s=>new Date(s+'T12:00:00');
+const nights=(a,b)=>Math.round((parse(b)-parse(a))/86400000);
+function save(){localStorage.setItem('ce_bookings',JSON.stringify(bookings));render()}
+function calc(){let room=rooms.find(r=>r.id===$('room').value),n=nights($('checkin').value,$('checkout').value),e=+$('extra').value||0,p=+$('parking').value||0;
+if(n>0){let total=n*(room.rate+e*200+p*100);$('total').textContent=money(total);$('calcDetails').textContent=`${n} noche(s) × (${money(room.rate)} habitación + ${money(e*200)} huéspedes adicionales + ${money(p*100)} estacionamiento) = ${money(total)}. Saldo: ${money(Math.max(0,total-(+$('deposit').value||0)))}`;}else{$('total').textContent=money(0);$('calcDetails').textContent='La salida debe ser posterior a la entrada.'}}
+['room','checkin','checkout','extra','parking','deposit'].forEach(id=>$(id).addEventListener('input',calc));
+function overlap(a,b,c,d){return a<d&&c<b}
+function render(){ $('bookingCount').textContent=bookings.filter(b=>b.status!=='cancelada').length;
+let start=new Date(cursor),count=+$('daysMode').value,html='<thead><tr><th>Habitación</th>';
+for(let i=0;i<count;i++){let d=new Date(start);d.setDate(d.getDate()+i);html+=`<th class="${iso(d)===iso(new Date())?'today':''}">${d.toLocaleDateString('es-MX',{weekday:'short'})}<br>${d.getDate()}</th>`}html+='</tr></thead><tbody>';
+for(let room of rooms){html+=`<tr><td><div class="roomname">${room.id}</div><div class="roomtype">${room.type} · ${money(room.rate)}</div></td>`;
+for(let i=0;i<count;i++){let d=new Date(start);d.setDate(d.getDate()+i);let ds=iso(d);let b=bookings.find(x=>x.room===room.id&&x.status!=='cancelada'&&x.checkin<=ds&&ds<x.checkout);
+if(b){let first=ds===b.checkin;html+=`<td>${first?`<span class="book ${b.status}" data-id="${b.id}" title="${b.guest} · ${b.checkin} a ${b.checkout}">${b.guest}</span>`:'<span class="free">•</span>'}</td>`}else html+='<td><span class="free">Libre</span></td>'}
+html+='</tr>'}html+='</tbody>';$('calendar').innerHTML=html;
+$('monthLabel').textContent=start.toLocaleDateString('es-MX',{month:'long',year:'numeric'})+' · desde '+start.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+document.querySelectorAll('.book').forEach(el=>el.addEventListener('click',()=>loadBooking(el.dataset.id)));
+let upcoming=bookings.filter(b=>b.status!=='cancelada'&&b.checkout>=iso(new Date())).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,8);
+$('upcoming').innerHTML=upcoming.length?upcoming.map(b=>`<div class="listitem"><b>${esc(b.guest)}</b> · ${b.room}<div class="muted">${b.checkin} → ${b.checkout} · ${b.channel}</div><div>${money(b.total)} · ${b.status}</div><button class="secondary" style="margin-top:5px" data-edit="${b.id}">Abrir</button></div>`).join(''):'No hay próximas reservaciones.';
+document.querySelectorAll('[data-edit]').forEach(x=>x.onclick=()=>loadBooking(x.dataset.edit));
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clearForm(){ $('bookingForm').reset();$('bookingId').value='';$('status').value='confirmada';$('guests').value=2;$('extra').value=0;$('parking').value=0;$('deposit').value=0;$('formTitle').textContent='Nueva reservación';$('deleteBtn').classList.add('hidden');let t=iso(new Date());$('checkin').value=t;let o=new Date();o.setDate(o.getDate()+1);$('checkout').value=iso(o);calc()}
+function loadBooking(id){let b=bookings.find(x=>x.id===id);if(!b)return;for(let k of ['guest','phone','email','origin','room','status','checkin','checkout','guests','extra','parking','channel','deposit','notes'])$(k).value=b[k]??'';$('bookingId').value=id;$('formTitle').textContent='Editar reservación';$('deleteBtn').classList.remove('hidden');calc();$('formPanel').scrollIntoView({behavior:'smooth',block:'start'})}
+$('bookingForm').onsubmit=e=>{e.preventDefault();let id=$('bookingId').value,room=rooms.find(r=>r.id===$('room').value),n=nights($('checkin').value,$('checkout').value),extra=+$('extra').value,parking=+$('parking').value,guests=+$('guests').value;
+if(n<=0){alert('La fecha de salida debe ser posterior a la entrada.');return}
+if(room.type==='Sencilla'&&extra>0){alert('Los huéspedes adicionales solo están permitidos en habitaciones dobles.');return}
+if(extra>2||extra<0||parking<0||guests<1){alert('Revisa los huéspedes adicionales, estacionamientos y número de huéspedes.');return}
+let data={id:id||crypto.randomUUID(),guest:$('guest').value.trim(),phone:$('phone').value,email:$('email').value,origin:$('origin').value,room:room.id,status:$('status').value,checkin:$('checkin').value,checkout:$('checkout').value,guests,extra,parking,channel:$('channel').value,deposit:+$('deposit').value||0,notes:$('notes').value,total:n*(room.rate+extra*200+parking*100)};
+if(!data.guest){alert('Escribe el nombre del huésped.');return}
+let conflict=bookings.find(b=>b.id!==id&&b.room===data.room&&b.status!=='cancelada'&&data.status!=='cancelada'&&overlap(data.checkin,data.checkout,b.checkin,b.checkout));
+if(conflict){alert(`No disponible: ${data.room} ya tiene una reservación de ${conflict.checkin} a ${conflict.checkout}.`);return}
+if(id)bookings=bookings.map(b=>b.id===id?data:b);else bookings.push(data);save();clearForm();alert('Reservación guardada.')}
+$('deleteBtn').onclick=()=>{let id=$('bookingId').value;if(id&&confirm('¿Eliminar esta reservación?')){bookings=bookings.filter(b=>b.id!==id);save();clearForm()}}
+$('clearBtn').onclick=clearForm;$('newBtn').onclick=()=>{clearForm();$('formPanel').scrollIntoView({behavior:'smooth'})};
+$('prev').onclick=()=>{cursor.setDate(cursor.getDate()-+$('daysMode').value);render()};$('next').onclick=()=>{cursor.setDate(cursor.getDate()+ +$('daysMode').value);render()};$('today').onclick=()=>{cursor=new Date();cursor.setDate(1);render()};$('daysMode').onchange=render;
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(bookings,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-reservas-casa-elefante.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x))throw Error();bookings=x;save();alert('Respaldo importado.')}catch{alert('El archivo no es un respaldo válido.')}e.target.value=''};
+clearForm();render();
+</script>
+</body></html>
